@@ -302,7 +302,9 @@ func valueString(v reflect.Value, opts tagOptions, sf reflect.StructField) strin
 			return strconv.FormatInt(t.Unix(), 10)
 		}
 		if opts.Contains("unixmilli") {
-			return strconv.FormatInt((t.UnixNano() / 1e6), 10)
+			// Equivalent to t.UnixMilli() (Go 1.17+): floors before 1970 and
+			// avoids the int64 overflow of UnixNano outside 1678-2262.
+			return strconv.FormatInt(t.Unix()*1e3+int64(t.Nanosecond())/1e6, 10)
 		}
 		if opts.Contains("unixnano") {
 			return strconv.FormatInt(t.UnixNano(), 10)
