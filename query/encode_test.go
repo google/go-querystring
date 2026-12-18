@@ -80,6 +80,18 @@ func TestValues_BasicTypes(t *testing.T) {
 		},
 		{
 			struct {
+				V time.Time `url:",unixmilli"`
+			}{time.Unix(0, -1500000).UTC()},
+			url.Values{"V": {"-2"}},
+		},
+		{
+			struct {
+				V time.Time `url:",unixmilli"`
+			}{time.Date(3000, 1, 1, 0, 0, 0, 0, time.UTC)},
+			url.Values{"V": {"32503680000000"}},
+		},
+		{
+			struct {
 				V time.Time `url:",unixnano"`
 			}{time.Date(2000, 1, 1, 12, 34, 56, 0, time.UTC)},
 			url.Values{"V": {"946730096000000000"}},
