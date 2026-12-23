@@ -33,6 +33,8 @@ var timeType = reflect.TypeOf(time.Time{})
 
 var encoderType = reflect.TypeOf(new(Encoder)).Elem()
 
+var stringerType = reflect.TypeOf(new(fmt.Stringer)).Elem()
+
 // Encoder is an interface implemented by any type that wishes to encode
 // itself into URL values in a non-standard way.
 type Encoder interface {
@@ -117,6 +119,12 @@ type Encoder interface {
 // including parent fields in value names for scoping. For example,
 //
 //	"user[name]=acme&user[addr][postcode]=1234&user[addr][city]=SFO"
+//
+// Structs in a slice or array are encoded the same way, with the element index
+// added to the scope, unless the struct or a pointer to it implements
+// Encoder or fmt.Stringer, or a delimiter option is set. For example,
+//
+//	"users[0][name]=acme&users[1][name]=other"
 //
 // All other values are encoded using their default string representation.
 //
@@ -219,6 +227,9 @@ func reflectValue(values url.Values, val reflect.Value, scope string) error {
 				continue
 			}
 
+			// name without the suffix that the brackets option adds
+			baseName := name
+
 			var del string
 			if opts.Contains("comma") {
 				del = ","
@@ -246,6 +257,26 @@ func reflectValue(values url.Values, val reflect.Value, scope string) error {
 				values.Add(name, s.String())
 			} else {
 				for i := 0; i < sv.Len(); i++ {
+					elem := sv.Index(i)
+					for elem.Kind() == reflect.Ptr {
+						if elem.IsNil() {
+							break
+						}
+						elem = elem.Elem()
+					}
+					// check the pointer type, as it also has the methods with a value receiver
+					ptrType := reflect.PtrTo(elem.Type())
+					if elem.Kind() == reflect.Struct && elem.Type() != timeType && !ptrType.Implements(encoderType) && !ptrType.Implements(stringerType) {
+						scope := fmt.Sprintf("%s[%d]", baseName, i)
+						if opts.Contains("numbered") {
+							scope = fmt.Sprintf("%s%d", name, i)
+						}
+						if err := reflectValue(values, elem, scope); err != nil {
+							return err
+						}
+						continue
+					}
+
 					k := name
 					if opts.Contains("numbered") {
 						k = fmt.Sprintf("%s%d", name, i)
