@@ -196,7 +196,7 @@ func reflectValue(values url.Values, val reflect.Value, scope string) error {
 			sv = sv.Elem()
 		}
 
-		if sv.Type().Implements(encoderType) {
+		if sv.Type().Implements(encoderType) && !(sv.Kind() == reflect.Interface && sv.IsNil()) {
 			// if sv is a nil pointer and the custom encoder is defined on a non-pointer
 			// method receiver, set sv to the zero value of the underlying type
 			if !reflect.Indirect(sv).IsValid() && sv.Type().Elem().Implements(encoderType) {

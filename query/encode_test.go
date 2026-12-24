@@ -662,6 +662,18 @@ func TestValues_CustomEncodingPointer(t *testing.T) {
 		}{&ptr}, url.Values{"v": {"_1"}})
 	})
 
+	t.Run("pointer to Encoder interface", func(t *testing.T) {
+		var encoder Encoder
+		input := struct {
+			V *Encoder `url:"v"`
+		}{&encoder}
+		testValue(t, input, url.Values{"v": {"<nil>"}})
+
+		value := customEncodedIntPtr(1)
+		encoder = &value
+		testValue(t, input, url.Values{"v": {"_1"}})
+	})
+
 	var zero customEncodedIntPtr = 0
 	var one customEncodedIntPtr = 1
 	tests := []struct {
