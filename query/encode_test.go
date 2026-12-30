@@ -424,6 +424,28 @@ func TestValues_EmbeddedStructs(t *testing.T) {
 	}
 }
 
+func TestValues_NilEmbeddedStructPointer(t *testing.T) {
+	type Pagination struct {
+		Limit int `url:"limit"`
+	}
+	type Options struct {
+		*Pagination
+		Page int `url:"page"`
+	}
+
+	tests := []struct {
+		name  string
+		input Options
+		want  url.Values
+	}{
+		{"nil", Options{Page: 2}, url.Values{"page": {"2"}}},
+		{"non-nil", Options{Pagination: &Pagination{Limit: 10}, Page: 2}, url.Values{"limit": {"10"}, "page": {"2"}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) { testValue(t, tt.input, tt.want) })
+	}
+}
+
 // OptionalEmbedded supports omitting all of its promoted fields.
 type OptionalEmbedded struct {
 	Value string `url:"value"`
