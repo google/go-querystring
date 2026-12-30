@@ -171,6 +171,10 @@ func reflectValue(values url.Values, val reflect.Value, scope string) error {
 
 		if name == "" {
 			if sf.Anonymous {
+				if sv.Kind() == reflect.Ptr && sv.IsNil() && sv.Type().Elem().Kind() == reflect.Struct {
+					// Skip nil embedded struct pointers instead of encoding the type name.
+					continue
+				}
 				v := reflect.Indirect(sv)
 				if v.IsValid() && v.Kind() == reflect.Struct {
 					// save embedded struct for later processing
